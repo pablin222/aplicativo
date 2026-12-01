@@ -58,20 +58,21 @@ function Assistente(){
   limpar();
   if(!endpoint){modeloLocal('Serviço de IA não configurado.');return;}
   const controller=new AbortController();ativo.current=controller;setOcupado(true);
-  const timer=window.setTimeout(()=>controller.abort(),25000);
+  const timer=window.setTimeout(()=>controller.abort(),90000);
+  const avisoLento=window.setTimeout(()=>{if(ativo.current===controller)setAviso('O modelo ainda está processando. A solicitação continua ativa.');},20000);
   try{
    const contexto=['site','codigo','testes','pitch'].includes(modo)?' Contexto do site, se relevante: Universo IF Avalia, React/Vite, 46 projetos, média ponderada e ranking.':'';
    const prompt='Responda em português do Brasil. '+ferramenta.instrucao+contexto+'\nPedido: '+tema.trim();
    const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json, text/plain'},body:JSON.stringify({modo:'duvida',tema:prompt}),signal:controller.signal});
-   if(!r.ok)throw Error('HTTP '+r.status);
    const bruto=await r.text();let dados:unknown;
    try{dados=JSON.parse(bruto)}catch{dados=bruto}
+   if(!r.ok){const obj=dados&&typeof dados==='object'?dados as Record<string,unknown>:{};const detalhe=[obj.error,obj.code].filter(v=>typeof v==='string'&&/^[A-Z0-9_-]{1,80}$/i.test(v)).join(' / ');throw Error('HTTP '+r.status+(detalhe?' — '+detalhe:''));}
    if(dados&&typeof dados==='object'&&!Array.isArray(dados)){const obj=dados as Record<string,unknown>;if(obj.error||obj.ok===false||obj.success===false)throw Error('O serviço retornou uma falha.')}
    const resposta=extrairTextoAI(dados);
    if(!resposta||/^\s*(<!doctype|<html)/i.test(resposta)||/^(erro|error|falha|modo inv[aá]lido|invalid mode|hello world)\b/i.test(resposta))throw Error('Resposta inválida do serviço.');
-   if(ativo.current===controller){setTexto(resposta);setOrigem('ia');}
-  }catch(e){if(ativo.current===controller)modeloLocal((controller.signal.aborted?'O serviço excedeu o tempo de resposta.':e instanceof Error&&/^HTTP \d+$/.test(e.message)?'Serviço indisponível ('+e.message+').':'Não foi possível obter uma resposta da IA.')+' Veja o modelo offline abaixo ou tente novamente.');}
-  finally{window.clearTimeout(timer);if(ativo.current===controller){ativo.current=null;setOcupado(false)}}
+   if(ativo.current===controller){setAviso('');setTexto(resposta);setOrigem('ia');}
+  }catch(e){if(ativo.current===controller)modeloLocal((controller.signal.aborted?'O servidor não respondeu dentro do limite de 90 segundos.':e instanceof Error&&/^HTTP \d+/.test(e.message)?'Serviço indisponível ('+e.message+').':'Não foi possível obter uma resposta da IA.')+' Veja o modelo offline abaixo ou tente novamente.');}
+  finally{window.clearTimeout(timer);window.clearTimeout(avisoLento);if(ativo.current===controller){ativo.current=null;setOcupado(false)}}
  }
  async function copiar(){try{await navigator.clipboard.writeText(texto);setCopiado(true)}catch{setAviso('Não foi possível copiar automaticamente. Selecione o texto ou use Baixar TXT.');}}
  function baixar(){const url=URL.createObjectURL(new Blob([texto],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='universo-ai-'+modo+'.txt';a.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000)}
