@@ -1,7 +1,7 @@
 // Cloudflare Worker — Universo AI. Aceita a binding Workers AI chamada AI ou IA.
 // Opcional: binding de rate limit RATE_LIMITER (recomendado antes de abrir ao público).
 const ORIGIN = "https://pablin222.github.io";
-const MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
@@ -11,7 +11,7 @@ export default {
     const json = (body, status=200) => new Response(JSON.stringify(body),{status,headers});
     if (origin && origin !== ORIGIN) return json({error:"ORIGEM_NAO_PERMITIDA"},403);
     if (request.method === "OPTIONS") return new Response(null,{status:204,headers});
-    if (request.method === "GET") return json({ok:true,service:"Universo AI",bindingConfigured:typeof ai?.run==="function"});
+    if (request.method === "GET") return json({ok:true,service:"Universo AI",bindingConfigured:typeof ai?.run==="function",model:MODEL,version:"1.3"});
     if (request.method !== "POST") return json({error:"METODO_INVALIDO"},405);
     if (origin !== ORIGIN) return json({error:"ORIGEM_NAO_PERMITIDA"},403);
     if (!ai?.run) return json({error:"BINDING_AI_AUSENTE"},503);
@@ -31,15 +31,16 @@ export default {
         messages:[
           {role:"system",content:"Você é Universo AI, assistente educacional de carreira e tecnologia para estudantes, inclusive adolescentes. Responda em português brasileiro, de forma prática e apropriada à idade. Não invente experiências, não solicite dados pessoais, não forneça instruções perigosas ou ilegais e não afirme que executou testes, consultou vagas ou publicou código sem ter feito isso."},
           {role:"user",content:tema}
-        ],max_tokens:900
+        ],max_completion_tokens:1200
       });
-      const text=typeof result?.response==="string"?result.response.trim():"";
+      const answer=result?.choices?.[0]?.message?.content ?? result?.response;
+      const text=typeof answer==="string"?answer.trim():"";
       if (!text) return json({error:"RESPOSTA_VAZIA"},502);
       return json({ok:true,text});
     } catch(error) {
       // Não registrar pedidos ou dados pessoais.
       console.error("Falha Workers AI:",error?.name||"Error",error?.code||"sem código");
-      return json({error:"WORKERS_AI_INDISPONIVEL"},503);
+      return json({error:"WORKERS_AI_INDISPONIVEL",code:String(error?.code||"").slice(0,20)},503);
     }
   }
 };
