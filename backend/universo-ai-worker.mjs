@@ -11,7 +11,7 @@ export default {
     const json = (body, status=200) => new Response(JSON.stringify(body),{status,headers});
     if (origin && origin !== ORIGIN) return json({error:"ORIGEM_NAO_PERMITIDA"},403);
     if (request.method === "OPTIONS") return new Response(null,{status:204,headers});
-    if (request.method === "GET") return json({ok:true,service:"Universo AI",bindingConfigured:typeof ai?.run==="function",model:MODEL,version:"1.3"});
+    if (request.method === "GET") return json({ok:true,service:"Universo AI",bindingConfigured:typeof ai?.run==="function",model:MODEL,version:"1.4",streaming:true});
     if (request.method !== "POST") return json({error:"METODO_INVALIDO"},405);
     if (origin !== ORIGIN) return json({error:"ORIGEM_NAO_PERMITIDA"},403);
     if (!ai?.run) return json({error:"BINDING_AI_AUSENTE"},503);
@@ -27,16 +27,21 @@ export default {
       try { body=JSON.parse(raw); } catch { return json({error:"JSON_INVALIDO"},400); }
       const tema = typeof body?.tema==="string"?body.tema.trim():"";
       if (body?.modo!=="duvida"||!tema||tema.length>2500) return json({error:"PEDIDO_INVALIDO"},400);
+      const streaming=body.stream===true;
+      const started=Date.now();
       const result=await ai.run(MODEL,{
         messages:[
-          {role:"system",content:"Você é Universo AI, assistente educacional de carreira e tecnologia para estudantes, inclusive adolescentes. Responda em português brasileiro, de forma prática e apropriada à idade. Não invente experiências, não solicite dados pessoais, não forneça instruções perigosas ou ilegais e não afirme que executou testes, consultou vagas ou publicou código sem ter feito isso."},
+          {role:"system",content:"Você é Universo AI, assistente educacional de carreira e tecnologia para estudantes, inclusive adolescentes. Responda em português brasileiro, de forma prática e apropriada à idade. Não invente experiências, não solicite dados pessoais, não forneça instruções perigosas ou ilegais e não afirme que executou testes, consultou vagas ou publicou código sem ter feito isso. Dê uma resposta direta, útil e concisa, sem preâmbulos ou raciocínio interno."},
           {role:"user",content:tema}
-        ],max_completion_tokens:1200
+        ],max_completion_tokens:500,stream:streaming,temperature:0.3
       });
+      if(streaming){
+        return new Response(result,{headers:{...headers,"Content-Type":"text/event-stream; charset=utf-8","X-Accel-Buffering":"no"}});
+      }
       const answer=result?.choices?.[0]?.message?.content ?? result?.response;
       const text=typeof answer==="string"?answer.trim():"";
       if (!text) return json({error:"RESPOSTA_VAZIA"},502);
-      return json({ok:true,text});
+      return json({ok:true,text,elapsedMs:Date.now()-started});
     } catch(error) {
       // Não registrar pedidos ou dados pessoais.
       console.error("Falha Workers AI:",error?.name||"Error",error?.code||"sem código");
