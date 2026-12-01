@@ -1,19 +1,20 @@
-// Cloudflare Worker — Universo AI. Configure a binding Workers AI chamada AI.
+// Cloudflare Worker — Universo AI. Aceita a binding Workers AI chamada AI ou IA.
 // Opcional: binding de rate limit RATE_LIMITER (recomendado antes de abrir ao público).
 const ORIGIN = "https://pablin222.github.io";
 const MODEL = "@cf/meta/llama-3.1-8b-instruct";
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
+    const ai = env.AI || env.IA;
     const headers = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Methods":"POST, GET, OPTIONS","Access-Control-Allow-Headers":"Content-Type"};
     if (origin === ORIGIN) headers["Access-Control-Allow-Origin"] = ORIGIN;
     const json = (body, status=200) => new Response(JSON.stringify(body),{status,headers});
     if (origin && origin !== ORIGIN) return json({error:"ORIGEM_NAO_PERMITIDA"},403);
     if (request.method === "OPTIONS") return new Response(null,{status:204,headers});
-    if (request.method === "GET") return json({ok:true,service:"Universo AI",bindingConfigured:typeof env.AI?.run==="function"});
+    if (request.method === "GET") return json({ok:true,service:"Universo AI",bindingConfigured:typeof ai?.run==="function"});
     if (request.method !== "POST") return json({error:"METODO_INVALIDO"},405);
     if (origin !== ORIGIN) return json({error:"ORIGEM_NAO_PERMITIDA"},403);
-    if (!env.AI?.run) return json({error:"BINDING_AI_AUSENTE"},503);
+    if (!ai?.run) return json({error:"BINDING_AI_AUSENTE"},503);
     try {
       if (env.RATE_LIMITER) {
         const {success} = await env.RATE_LIMITER.limit({key:request.headers.get("CF-Connecting-IP")||"unknown"});
@@ -26,7 +27,7 @@ export default {
       try { body=JSON.parse(raw); } catch { return json({error:"JSON_INVALIDO"},400); }
       const tema = typeof body?.tema==="string"?body.tema.trim():"";
       if (body?.modo!=="duvida"||!tema||tema.length>2500) return json({error:"PEDIDO_INVALIDO"},400);
-      const result=await env.AI.run(MODEL,{
+      const result=await ai.run(MODEL,{
         messages:[
           {role:"system",content:"Você é Universo AI, assistente educacional de carreira e tecnologia para estudantes, inclusive adolescentes. Responda em português brasileiro, de forma prática e apropriada à idade. Não invente experiências, não solicite dados pessoais, não forneça instruções perigosas ou ilegais e não afirme que executou testes, consultou vagas ou publicou código sem ter feito isso."},
           {role:"user",content:tema}
