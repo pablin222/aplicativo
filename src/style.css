@@ -50,3 +50,5 @@ body{line-height:1.55}button,input,select,textarea{font:inherit}button{transitio
 /* Diagnóstico acadêmico e resultados */
 .diagnostico-pesquisa{margin:.9rem 0;padding:1rem;border:1px solid #b9d8cc;border-radius:14px;background:#f2f8f4;color:#164b39}
 .diagnostico-pesquisa .section-head{flex-wrap:wrap;gap:.6rem}.diagnostico-pesquisa h3{margin:.2rem 0}.diagnostico-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}.diagnostico-grid article{display:flex;flex-direction:column;gap:.4rem;padding:.8rem;background:#fff;border:1px solid #d5e7de;border-radius:10px;overflow-wrap:anywhere}.diagnostico-grid article small{font-weight:600}.diagnostico-grid article p{margin:0}.diagnostico-grid article b{font-size:1.15rem;color:#08785b}.ranking-refresh{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:.7rem 0}.ranking-refresh small{color:inherit;opacity:.8}@media(max-width:650px){.diagnostico-grid{grid-template-columns:1fr}.diagnostico-pesquisa{padding:.7rem}}
+
+.verified-inline .alert{margin:.65rem 0}.research-detail-head .secondary-action{margin:.25rem .35rem .25rem 0}

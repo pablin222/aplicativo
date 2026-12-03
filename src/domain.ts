@@ -19,3 +19,8 @@ export function diagnosticar(notas:readonly number[],quantidade:number){
  const destaque=[...itens].sort((a,b)=>b.nota-a.nota)[0];
  return {itens,prioridade:prioridade.lacuna>0?prioridade:null,destaque,preliminar:quantidade<5};
 }
+
+export type ProtocoloPendente={id:string;notas:number[]};
+export type ReciboVoto={id_projeto:string;nota:number;registrado_em:string;id_requisicao:string};
+export function protocoloValido(v:unknown):v is ProtocoloPendente {if(!v||typeof v!=='object')return false;const p=v as ProtocoloPendente;return typeof p.id==='string'&&/^[a-zA-Z0-9-]{16,80}$/.test(p.id)&&Array.isArray(p.notas)&&p.notas.length===4&&p.notas.every(n=>Number.isInteger(n)&&n>=1&&n<=5);}
+export function reciboConfere(v:unknown,idProjeto:string,p:ProtocoloPendente):v is ReciboVoto {if(!v||typeof v!=='object'||!protocoloValido(p))return false;const r=v as ReciboVoto;return r.id_projeto===idProjeto&&r.id_requisicao===p.id&&r.nota===calcular(p.notas)&&typeof r.registrado_em==='string'&&r.registrado_em.length>0;}
