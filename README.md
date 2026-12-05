@@ -13,3 +13,4 @@ O **Universo IF Avalia** tem como objetivo centralizar e facilitar avaliações,
 * **Branch de desenvolvimento:** `feat/universo-if-avalia-mvp`[cite: 3]
 * **Fluxo:** alterações são desenvolvidas na branch de feature e enviadas via *Pull Request* para revisão manual antes de qualquer integração à branch principal[cite: 3].
 * **Publicação:** nenhuma alteração é publicada ou mesclada automaticamente sem revisão prévia[cite: 3].
+//aa
