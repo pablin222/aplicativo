@@ -3,6 +3,7 @@
 const ORIGIN = "https://pablin222.github.io";
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxfX3de7UMGUcuBc9STf-A5hyfwJqkzUcK-GyBMBJRmxmzUJQOvkzf7OqPl1kiGR9N5UQ/exec";
+const CATALOG_URL = "https://raw.githubusercontent.com/pablin222/aplicativo/feat/universo-if-avalia-mvp/src/catalogo.json";
 const MODALIDADES = ["Mostra Nacional", "Mostra de Extensão"];
 const PESOS = [
   { nome: "Criatividade e inovação", peso: 30 },
@@ -13,10 +14,10 @@ const PESOS = [
 function textoSeguro(value, max) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
-function validarProjetos(input) {
-  if (!Array.isArray(input) || input.length > 46) return [];
+function validarCatalogo(input) {
+  if (!Array.isArray(input) || input.length !== 46) throw new Error("CATALOGO_INVALIDO");
   const seen = new Set();
-  return input.filter((p) => {
+  const projetos = input.filter((p) => {
     if (!p || typeof p !== "object") return false;
     const id = textoSeguro(p.id, 20);
     const titulo = textoSeguro(p.titulo, 500);
@@ -30,6 +31,17 @@ function validarProjetos(input) {
     modalidade: textoSeguro(p.modalidade, 50),
     area: textoSeguro(p.area_tematica, 120)
   }));
+  if (projetos.length !== 46 ||
+      projetos.filter((p) => p.modalidade === "Mostra Nacional").length !== 24 ||
+      projetos.filter((p) => p.modalidade === "Mostra de Extensão").length !== 22) {
+    throw new Error("CATALOGO_INVALIDO");
+  }
+  return projetos;
+}
+async function carregarCatalogo() {
+  const response = await fetch(CATALOG_URL, { headers: { "Accept": "application/json" } });
+  if (!response.ok) throw new Error("CATALOGO_INDISPONIVEL");
+  return validarCatalogo(await response.json());
 }
 async function consultarRanking(modalidade, catalogo) {
   const url = new URL(APPS_SCRIPT_URL);
@@ -97,8 +109,12 @@ export default {
       try { body = JSON.parse(raw); } catch { return json({ error: "JSON_INVALIDO" }, 400); }
       const pergunta = textoSeguro(body?.tema, 650);
       if (body?.modo !== "duvida" || !pergunta) return json({ error: "PEDIDO_INVALIDO" }, 400);
-      const catalogo = validarProjetos(body.projetos);
-      if (catalogo.length !== 46) return json({ error: "CATALOGO_INVALIDO" }, 400);
+      let catalogo;
+      try {
+        catalogo = await carregarCatalogo();
+      } catch {
+        return json({ error: "CATALOGO_INDISPONIVEL" }, 503);
+      }
 
       let rankings = [];
       let rankingDisponivel = true;
