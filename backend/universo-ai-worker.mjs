@@ -107,7 +107,7 @@ export default {
       if (raw.length > 30000) return json({ error: "PEDIDO_GRANDE" }, 413);
       let body;
       try { body = JSON.parse(raw); } catch { return json({ error: "JSON_INVALIDO" }, 400); }
-      const pergunta = textoSeguro(body?.tema, 650);
+      const pergunta = textoSeguro(body?.tema, 1400);
       if (body?.modo !== "duvida" || !pergunta) return json({ error: "PEDIDO_INVALIDO" }, 400);
       let catalogo;
       try {
