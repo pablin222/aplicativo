@@ -54,7 +54,7 @@ const ferramentasAI=[
  {id:'projetos',nome:'Encontrar projetos',icone:'⌕',descricao:'Localize projetos pelo nome, código ou modalidade.',exemplo:'Encontre o projeto Flora e diga em qual modalidade está.',instrucao:'Use o catálogo oficial de projetos recebido no contexto. Localize pelo título ou código, informe apenas os metadados existentes e não invente resumo, resultados, autores ou área.' ,modelo:'Use a busca do catálogo de pesquisas para localizar um projeto pelo título ou código. O catálogo contém projetos da Mostra Nacional e da Mostra de Extensão.'},
  {id:'avaliacao',nome:'Como avaliar',icone:'✓',descricao:'Entenda critérios, pesos e regras da avaliação.',exemplo:'Quais são os quatro critérios e seus pesos?',instrucao:'Explique o processo de avaliação, os quatro critérios, seus pesos e as regras oficiais fornecidas no contexto. Não solicite nem registre códigos, votos ou dados pessoais.' ,modelo:'A avaliação considera criatividade e inovação (30%), clareza da apresentação (30%), relevância e impacto (25%) e demonstração e resultados (15%). A nota final vai de 1 a 5.'},
  {id:'analise',nome:'Análise de resultados',icone:'▥',descricao:'Interprete dados reais sem tirar conclusões indevidas.',exemplo:'Compare a média geral das duas modalidades e explique os limites dos dados.',instrucao:'Analise somente os resultados agregados atuais fornecidos pelo sistema. Diferencie fatos de interpretações, considere o tamanho da amostra e não faça afirmações sobre qualidade do conteúdo que os dados não permitem.' ,modelo:'A análise deve considerar a média ponderada, o total de avaliações e o mínimo de cinco votos para classificação. Uma amostra pequena exige cautela.'}
-] as const;;
+] as const;
 function extrairTextoAI(valor:unknown,profundidade=0):string{
  if(profundidade>6||valor==null)return '';
  if(typeof valor==='string')return valor.trim();
@@ -89,8 +89,7 @@ function Assistente(){
   const formatar=(ms:number)=>(ms/1000).toFixed(1).replace('.',',')+' s';
   const publicar=(parte:string)=>{if(!parte||ativo.current!==controller)return;if(!primeiro){primeiro=performance.now()-inicio;window.clearTimeout(timer);setTempo('Primeira resposta: '+formatar(primeiro));}resposta+=parte;setOrigem('ia');setParcial(true);setTexto(resposta);};
   try{
-   const contextoProjetos=projetos.map(({id,titulo,modalidade,area_tematica})=>({id,titulo,modalidade,area_tematica}));
-   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream, application/json'},body:JSON.stringify({modo:'duvida',tema:tema.trim(),stream:true,projetos:contextoProjetos}),signal:controller.signal});
+   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream, application/json'},body:JSON.stringify({modo:'duvida',tema:tema.trim(),stream:true}),signal:controller.signal});
    if(!r.ok){let obj:Record<string,unknown>={};try{obj=await r.json()}catch{}const detalhe=[obj.error,obj.code].filter(v=>typeof v==='string'&&/^[A-Z0-9_-]{1,80}$/i.test(v)).join(' / ');throw Error('HTTP '+r.status+(detalhe?' — '+detalhe:''));}
    if(r.headers.get('content-type')?.includes('text/event-stream')&&r.body){
     const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='',concluido=false,limitado=false;
