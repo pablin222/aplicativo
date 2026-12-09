@@ -18,3 +18,15 @@ A interface React e os 46 títulos estão na branch de desenvolvimento. Os metad
 
 ## Publicação
 Não publicar antes de validar integração, permissões e QA. GitHub Pages deve ser ativado somente após aprovação expressa do responsável.
+
+
+## Universo AI contextualizado
+
+A branch `feat/universo-ai-site-context` adiciona ao assistente o catálogo de 46 projetos e consulta os rankings das duas modalidades no endpoint público somente de leitura do Apps Script. A IA deve usar os dados recebidos e nunca inventar médias, votos ou posições.
+
+### Publicação do Worker
+1. Revise e publique `backend/universo-ai-worker.mjs` no Worker `universo-ai` do Cloudflare.
+2. Mantenha a binding Workers AI (`AI`) configurada com o modelo definido no arquivo.
+3. Confirme que o endpoint GET do Worker retorna `siteContext: true` e `liveRanking: true`.
+4. Teste perguntas sobre critérios, busca de projeto e ranking das duas modalidades.
+5. O Worker não registra votos nem altera dados da planilha. O deploy do GitHub Pages não publica automaticamente o Worker.
