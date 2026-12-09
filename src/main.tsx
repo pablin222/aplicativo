@@ -89,7 +89,8 @@ function Assistente(){
   const formatar=(ms:number)=>(ms/1000).toFixed(1).replace('.',',')+' s';
   const publicar=(parte:string)=>{if(!parte||ativo.current!==controller)return;if(!primeiro){primeiro=performance.now()-inicio;window.clearTimeout(timer);setTempo('Primeira resposta: '+formatar(primeiro));}resposta+=parte;setOrigem('ia');setParcial(true);setTexto(resposta);};
   try{
-   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream, application/json'},body:JSON.stringify({modo:'duvida',tema:tema.trim(),stream:true}),signal:controller.signal});
+   const prompt=ferramenta.instrucao+'\\nPergunta do usuário: '+tema.trim();
+   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'text/event-stream, application/json'},body:JSON.stringify({modo:'duvida',tema:prompt,stream:true}),signal:controller.signal});
    if(!r.ok){let obj:Record<string,unknown>={};try{obj=await r.json()}catch{}const detalhe=[obj.error,obj.code].filter(v=>typeof v==='string'&&/^[A-Z0-9_-]{1,80}$/i.test(v)).join(' / ');throw Error('HTTP '+r.status+(detalhe?' — '+detalhe:''));}
    if(r.headers.get('content-type')?.includes('text/event-stream')&&r.body){
     const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='',concluido=false,limitado=false;
